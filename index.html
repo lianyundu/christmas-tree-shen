@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>专属粒子圣诞树</title>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #000; }
+    #text {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      text-shadow: 0 0 5px #0ff;
+      z-index: 10;
+    }
+    audio {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="text">
+    <h2>Merry Christmas</h2>
+    <p>盛钰蓉 圣诞快乐</p >
+    <p>遇见你真的很开心</p >
+  </div>
+  <!-- 添加圣诞音乐 -->
+  <audio src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" autoplay loop controls>
+    您的浏览器不支持音频播放
+  </audio>
+  <script>
+    // 初始化场景、相机、渲染器
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // 轨道控制器（可选，用于交互）
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // 生成粒子圣诞树
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 5000;
+    const posArray = new Float32Array(particlesCount * 3);
+
+    // 构建圣诞树形状的粒子位置
+    for (let i = 0; i < particlesCount * 3; i++) {
+      const theta = Math.random() * Math.PI; // 垂直角度
+      const phi = Math.random() * Math.PI * 2; // 水平角度
+      const radius = 5 * Math.pow(Math.random(), 0.5); // 半径（模拟树的轮廓）
+      posArray[i * 3] = radius * Math.sin(theta) * Math.cos(phi);
+      posArray[i * 3 + 1] = radius * Math.cos(theta) - 5; // 向下偏移，形成树的形状
+      posArray[i * 3 + 2] = radius * Math.sin(theta) * Math.sin(phi);
+    }
+    particlesGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(posArray, 3)
+    );
+
+    // 粒子材质（蓝色发光效果）
+    const particlesMaterial = new THREE.PointsMaterial({
+      size: 0.1,
+      color: 0x00ffff,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending,
+    });
+
+    // 粒子网格
+    const particlesMesh = new THREE.Points(
+      particlesGeometry,
+      particlesMaterial
+    );
+    scene.add(particlesMesh);
+
+    // 树顶爱心
+    const heartGeometry = new THREE.SphereGeometry(0.5, 16, 16);
+    const heartMaterial = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+    const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+    heart.position.set(0, 3, 0); // 放在树顶
+    scene.add(heart);
+
+    // 雪花粒子（简单模拟）
+    const snowGeometry = new THREE.BufferGeometry();
+    const snowCount = 200;
+    const snowPosArray = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount * 3; i++) {
+      snowPosArray[i * 3] = (Math.random() - 0.5) * 20;
+      snowPosArray[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      snowPosArray[i * 3 + 2] = (Math.random() - 0.5) * 20;
+    }
+    snowGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(snowPosArray, 3)
+    );
+    const snowMaterial = new THREE.PointsMaterial({
+      size: 0.3,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.6,
+    });
+    const snow = new THREE.Points(snowGeometry, snowMaterial);
+    scene.add(snow);
+
+    // 相机位置
+    camera.position.z = 10;
+
+    // 动画循环
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+
+      // 粒子旋转（增强动态感）
+      particlesMesh.rotation.y += 0.001;
+      heart.rotation.y += 0.002;
+      snow.rotation.y += 0.001;
+
+      // 雪花下落模拟
+      for (let i = 0; i < snowCount; i++) {
+        const y = snowPosArray[i * 3 + 1];
+        if (y < -10) {
+          snowPosArray[i * 3 + 1] = 10; // 回到顶部
+        } else {
+          snowPosArray[i * 3 + 1] -= 0.05; // 下落
+        }
+      }
+      snowGeometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(snowPosArray, 3)
+      );
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // 窗口 resize 适配
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
